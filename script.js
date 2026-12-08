@@ -9,7 +9,11 @@
 // Idiomas: 'en' (padrao) e 'pt' (Portugues do Brasil). TXT(chave, arg0, arg1...) devolve o texto no
 // idioma atual e troca {0}, {1}... pelos argumentos. Cada entrada de I18N = [ingles, portugues].
 // O texto fixo do HTML usa data-i18n* (ver applyStaticI18n); o idioma escolhido fica salvo no navegador.
-var LANG_STORAGE_KEY = 'axie_lang';
+// Nome do jogo: UM lugar so. Aparece na aba do navegador e na tela inicial.
+var GAME_TITLE = 'Pipoca Party';
+// Trilha sonora desligada ate confirmarmos os direitos da musica (ver README).
+var MUSIC_ENABLED = false;
+var LANG_STORAGE_KEY = 'axie_lang'; // chave antiga mantida para nao perder o idioma salvo
 var LANG = 'en';
 try {
   var __savedLang = window.localStorage.getItem(LANG_STORAGE_KEY);
@@ -24,7 +28,7 @@ var I18N = {
   'pw.err': ['Wrong password. Try again.', 'Senha incorreta. Tente novamente.'],
   // titulo / menus
   'title.play': ['Play <span class="arrow">&rarr;</span>', 'Jogar <span class="arrow">&rarr;</span>'],
-  'title.alt': ['Plant Axie', 'Axie Planta'],
+  'title.alt': ['Broto, a Pipo', 'Broto, um Pipo'],
   'menu.title': ['Menu', 'Menu'],
   'menu.single': ['Single Player', 'Single Player'],
   'menu.multi': ['Multiplayer <span class="menu-soon">(coming soon)</span>', 'Multiplayer <span class="menu-soon">(em breve)</span>'],
@@ -36,14 +40,14 @@ var I18N = {
   'select.back': ['Back', 'Voltar'],
   'select.start': ['Start', 'Start'],
   'select.soon': ['Coming soon', 'Em breve'],
-  'class.plant.label': ['Plant', 'Planta'],
-  'class.plant.hint': ['Green', 'Verde'],
+  'class.plant.label': ['Broto', 'Broto'],
+  'class.plant.hint': ['Plant', 'Planta'],
   'class.plant.desc': ['Tank: 2 lives, Leaves, area invulnerability', 'Tank: 2 vidas, Folhas, invulnerável em área'],
-  'class.beast.label': ['Beast', 'Besta'],
-  'class.beast.hint': ['Orange', 'Laranja'],
+  'class.beast.label': ['Garra', 'Garra'],
+  'class.beast.hint': ['Beast', 'Fera'],
   'class.beast.desc': ['Killer: strong Push and Stomp', 'Killer: empurrão forte e Pisão'],
-  'class.aqua.label': ['Aquatic', 'Aquática'],
-  'class.aqua.hint': ['Blue', 'Azul'],
+  'class.aqua.label': ['Gota', 'Gota'],
+  'class.aqua.hint': ['Water', 'Água'],
   'class.aqua.desc': ['Long Dash, Water Jet and Water Spit', 'Dash longo, Jato de água e Cuspe'],
   'player.default': ['Player', 'Jogador'],
   // skills e habilidades
@@ -85,7 +89,7 @@ var I18N = {
   'guide.mob.tap': ['<b>Tap</b> for quick use', '<b>Toque</b> para uso rápido'],
   'guide.mob.note': ['Skill 1 and Skill 2 have aim assist.', 'Skill 1 e Skill 2 têm auxílio de mira.'],
   'guide.goal.title': ['Objective', 'Objetivo'],
-  'guide.story': ['For some reason the cells were opened... escape the frozen prison with your allies and do not let the enemy guild lock you inside the maze again.', 'Por algum motivo as celas foram abertas... escape da prisão congelada com seus aliados e não deixe que a guilda inimiga te tranque dentro do labirinto novamente.'],
+  'guide.story': ['The Pipos woke up inside the Ice Maze! Cross it with your crew, rescue anyone who gets frozen and reach the exit before the rival crew.', 'Os Pipos acordaram presos no Labirinto de Gelo! Atravesse com sua turma, resgate quem congelar e chegue à saída antes da turma rival.'],
   'guide.foot': ['Click or press any key to continue', 'Clique ou pressione qualquer tecla para continuar'],
   'hint.follow': ['Follow the ice to the checkpoint <span class="hint-arrow">&#10140;</span>', 'Siga pelo gelo até o checkpoint <span class="hint-arrow">&#10140;</span>'],
   // pausa / opcoes
@@ -98,7 +102,7 @@ var I18N = {
   'opt.volume.note': ['Controls the overall game volume.', 'Regula o volume do jogo por completo.'],
   'opt.music': ['Soundtrack', 'Trilha sonora'],
   'opt.sfx': ['Game sounds', 'Sons do jogo'],
-  'opt.sfx.note': ['Skills, chatter, noises, ambience and Axie voices.', 'Skills, conversas, barulhos, ambiente e vozes dos Axies.'],
+  'opt.sfx.note': ['Skills, chatter, noises, ambience and Pipo voices.', 'Skills, conversas, barulhos, ambiente e vozes dos Pipos.'],
   'opt.quick': ['Quick cast', 'Atalho rápido'],
   'opt.quick.note': ['On: pressing 1/2/3/4 fires the skill instantly toward the cursor direction/point. Off: shows the aim and you confirm with a click.', 'Ligado: ao teclar 1/2/3/4 a skill sai na hora, na direção/ponto do cursor. Desligado: mostra a mira e você confirma com o clique.'],
   'opt.on': ['On', 'Ligado'],
@@ -185,7 +189,9 @@ var I18N = {
   'hit.spit.tag': ['Spit!', 'Cuspe!'],
   'hit.spit.text': ['Caught by WATER SPIT! (slipping)', 'Pego pelo CUSPE DE ÁGUA! (escorregando)'],
   'hit.dash.tag': ['Dash!', 'Dash!'],
-  'hit.dash.text': ['Run over by the PLANT DASH! (slowed)', 'Atropelado pelo DASH DA PLANTA! (lento)']
+  'hit.dash.text': ['Run over by the PLANT DASH! (slowed)', 'Atropelado pelo DASH DA PLANTA! (lento)'],
+  'hit.stun.tag': ['Stunned!', 'Atordoado!'],
+  'hit.stun.text': ['Run over by the BEAST DASH! (stunned)', 'Atropelado pelo DASH DA BESTA! (atordoado)']
 };
 function TXT(key) {
   var entry = I18N[key];
@@ -462,11 +468,11 @@ var STOMP_KNOCKBACK = 30;
 var STOMP_SLOW_FACTOR = 0.3;                  // slow FORTE (30% da velocidade)...
 var STOMP_SLOW_DURATION = 3;                  // ...por 3 segundos
 var LEAF_CHARGES = 3;
-var LEAF_RECHARGE = 6;           // segundos pra recuperar cada carga
+var LEAF_RECHARGE = 6 * 0.85;    // segundos pra recuperar cada carga (era 6, -15% a pedido do usuario)
 var LEAF_CAST_GAP = 0.35;        // intervalo minimo entre dois disparos
 var LEAF_SPEED = 170;            // projeteis rapidos
 var LEAF_RANGE = 128;            // DOBRO da distancia anterior (era 64)
-var LEAF_SIZE_MULT = 4.5;         // tamanho do projetil (folha): era 6x, reduzido em 25% (pedido do usuario)
+var LEAF_SIZE_MULT = 4.5 * 0.85;  // tamanho do projetil (folha): era 4.5 (ja -25% de 6), agora -15% de novo (pedido do usuario)
 var LEAF_RADIUS = 0.8 * LEAF_SIZE_MULT;  // raio do cone (visual = area de acerto)
 var LEAF_HIT_RADIUS = PLAYER_RADIUS + LEAF_RADIUS;
 var JET_PROJ_RADIUS = PLAYER_RADIUS;    // Jato: projetil com DIAMETRO ~ hitbox do Axie
@@ -1949,7 +1955,8 @@ var HIT_FX = {
   push:  { color: 0xffb347 },
   stomp: { color: 0xff9d2e },
   spit:  { color: 0x4fc3ff },
-  dash:  { color: 0x7de35a }
+  dash:  { color: 0x7de35a },
+  stun:  { color: 0xffe066 }
 };
 function cssColor(hex) { return '#' + ('000000' + hex.toString(16)).slice(-6); }
 function hitFlash(hex) {
@@ -3518,9 +3525,10 @@ function createHazards(corners) {
 // convencao do jogo: "frente" = +Z local (olhos), mesmo corpo/tamanho do
 // Axie de antes - so muda a aparencia, nao a colisao.
 var AXIE_CLASSES = {
-  plant: { body: 0x9be21c, feet: 0x7bc010, img: 'axie_plant.jpg' }, // nome/dica/descricao: chaves class.plant.* em I18N
-  beast: { body: 0xffa31f, feet: 0xe08a10, img: 'axie_beast.jpg' },
-  aqua: { body: 0x2ee8cc, feet: 0x22c4ab, img: 'axie_aqua.jpg' }
+  // PIPOS (personagens proprios do jogo). Nome/dica/descricao: chaves class.plant.* em I18N.
+  plant: { body: 0x8fdc4a, belly: 0xd9f7b0, feet: 0x5fae2c, img: 'pipo_broto.png' },  // Broto
+  beast: { body: 0xffa84a, belly: 0xffe2b8, feet: 0xd9782a, img: 'pipo_garra.png' },  // Garra
+  aqua: { body: 0x4cc9f0, belly: 0xc9f1ff, feet: 0x2a93c7, img: 'pipo_gota.png' }     // Gota
 };
 
 // Normais por face (toNonIndexed + computeVertexNormals) = aparencia facetada.
@@ -3530,127 +3538,79 @@ function lowPolyGeo(geo) {
   return g;
 }
 
-function axiePart(group, geo, color, x, y, z, rx, ry, rz) {
-  var mesh = new THREE.Mesh(lowPolyGeo(geo), new THREE.MeshLambertMaterial({ color: color }));
+function axiePart(group, geo, color, x, y, z, rx, ry, rz, smooth) {
+  var mesh = new THREE.Mesh(smooth ? geo : lowPolyGeo(geo), new THREE.MeshLambertMaterial({ color: color }));
   mesh.position.set(x, y, z);
   mesh.rotation.set(rx || 0, ry || 0, rz || 0);
   group.add(mesh);
   return mesh;
 }
 
+// PIPO: bichinho redondo como um grao de pipoca, BIPEDE (2 pezinhos), olhos grandes de
+// desenho, bracinhos curtos e um "chapeu" que mostra a classe (broto, tufo ou gota).
+// Mesmo tamanho/altura do modelo antigo (raio ~1.8, pes em y~-1.45), entao colisao,
+// anel do time e camera nao mudam. Frente = +Z local.
 function buildAxieModel(cls) {
   var def = AXIE_CLASSES[cls] || AXIE_CLASSES.beast;
   var g = new THREE.Group();
-  var bodyGeo = new THREE.SphereGeometry(1.8, 12, 9);
-  bodyGeo.scale(1.08, 0.86, 1.1);
-  axiePart(g, bodyGeo, def.body, 0, 0, 0);
-  var sx, sz;
-  for (sx = -1; sx <= 1; sx += 2) {
-    for (sz = -1; sz <= 1; sz += 2) {
-      axiePart(g, new THREE.SphereGeometry(0.5, 6, 5), def.feet, sx * 0.9, -1.4, sz * 0.85);
-    }
-  }
   var s, a;
+  // corpo: bola levemente achatada + "pipocas" (bolinhas) no topo e nos lados
+  var bodyGeo = new THREE.SphereGeometry(1.75, 18, 14);
+  bodyGeo.scale(1, 0.92, 0.95);
+  var body = axiePart(g, bodyGeo, def.body, 0, 0, 0, 0, 0, 0, true);
+  if (cls === 'aqua') { body.material.transparent = true; body.material.opacity = 0.88; }
+  var puffs = [[0.75, 1.25, -0.2, 0.75], [-0.8, 1.2, -0.3, 0.7], [0, 1.45, -0.6, 0.8], [1.35, 0.55, -0.55, 0.62], [-1.35, 0.5, -0.6, 0.62], [0, 0.8, -1.35, 0.75]];
+  for (a = 0; a < puffs.length; a++) {
+    axiePart(g, new THREE.SphereGeometry(puffs[a][3], 12, 9), def.body, puffs[a][0], puffs[a][1], puffs[a][2], 0, 0, 0, true);
+  }
+  // barriga clara
+  var bellyGeo = new THREE.SphereGeometry(1.15, 16, 12);
+  bellyGeo.scale(1, 0.9, 0.5);
+  axiePart(g, bellyGeo, def.belly, 0, -0.55, 1.2, 0, 0, 0, true);
+  for (s = -1; s <= 1; s += 2) {
+    // olhos grandes: branco + pupila + brilho
+    var eyeW = new THREE.SphereGeometry(0.46, 14, 10); eyeW.scale(1, 1.15, 0.5);
+    axiePart(g, eyeW, 0xffffff, s * 0.58, 0.45, 1.5, 0, s * 0.25, 0, true);
+    var pup = new THREE.SphereGeometry(0.27, 12, 9); pup.scale(1, 1.2, 0.5);
+    axiePart(g, pup, 0x1d1b2f, s * 0.55, 0.38, 1.7, 0, s * 0.25, 0, true);
+    axiePart(g, new THREE.SphereGeometry(0.09, 8, 6), 0xffffff, s * 0.48, 0.52, 1.85, 0, 0, 0, true);
+    // bochechas
+    var ck = new THREE.SphereGeometry(0.24, 10, 8); ck.scale(1, 0.6, 0.4);
+    axiePart(g, ck, 0xff8fa3, s * 1.05, -0.12, 1.35, 0, s * 0.6, 0, true);
+    // pezinhos (2) e bracinhos
+    var foot = new THREE.SphereGeometry(0.5, 12, 9); foot.scale(1, 0.6, 1.35);
+    axiePart(g, foot, def.feet, s * 0.7, -1.45, 0.25, 0, 0, 0, true);
+    var arm = new THREE.SphereGeometry(0.32, 10, 8); arm.scale(0.8, 1.2, 0.8);
+    axiePart(g, arm, def.body, s * 1.72, -0.35, 0.35, 0, 0, s * 0.5, true);
+  }
+  // sorriso
+  axiePart(g, new THREE.TorusGeometry(0.22, 0.06, 6, 12, Math.PI), 0x1d1b2f, 0, 0.0, 1.7, 0, 0, Math.PI, true);
   if (cls === 'plant') {
-    // PLANTA (arte 2D): olhos pequenos e brabos, BIGODAO branco caido, elmo de ferro surrado,
-    // suculenta nas costas, cicatriz em X no flanco e broto de folha na cauda.
+    // BROTO: talinho + duas folhas na cabeca
+    axiePart(g, new THREE.CylinderGeometry(0.09, 0.12, 0.8, 8), 0x4f8f22, 0, 1.95, 0.1, 0, 0, 0, true);
     for (s = -1; s <= 1; s += 2) {
-      axiePart(g, new THREE.SphereGeometry(0.2, 6, 5), 0x1e2a1a, s * 0.62, 0.5, 1.78);
-      axiePart(g, new THREE.BoxGeometry(0.8, 0.17, 0.14), 0x24361a, s * 0.62, 0.98, 1.68, 0, 0, s * 0.5);
-      // bigode: duas pontas grossas caindo pra fora
-      axiePart(g, new THREE.ConeGeometry(0.5, 2.0, 5), 0xf4f1e6, s * 1.07, -0.72, 1.86, 0, 0, -s * 1.95);
-      axiePart(g, new THREE.ConeGeometry(0.34, 1.5, 5), 0xd9d5c4, s * 0.92, -1.0, 1.8, 0, 0, -s * 2.25);
+      var leaf = new THREE.SphereGeometry(0.55, 12, 8); leaf.scale(1, 0.22, 0.55);
+      axiePart(g, leaf, s < 0 ? 0x6cc93a : 0x8fe25a, s * 0.5, 2.35, 0.1, 0, 0, s * 0.45, true);
     }
-    axiePart(g, new THREE.SphereGeometry(0.42, 6, 5), 0xf4f1e6, 0, -0.3, 1.95);
-    // elmo de ferro
-    var helm = new THREE.SphereGeometry(1.15, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2);
-    helm.scale(1, 0.85, 1);
-    axiePart(g, helm, 0x7c8288, 0.15, 1.05, 0.55, -0.12, 0, -0.1);
-    axiePart(g, new THREE.CylinderGeometry(1.22, 1.28, 0.24, 9), 0x50555a, 0.15, 1.03, 0.55, -0.12, 0, -0.1);
-    axiePart(g, new THREE.BoxGeometry(0.16, 0.22, 2.1), 0x484c50, 0.15, 1.95, 0.55, -0.12, 0, -0.1);
-    axiePart(g, new THREE.BoxGeometry(0.5, 0.1, 0.1), 0x2c2f33, 0.6, 1.6, 1.05, 0, 0, 0.9);
-    axiePart(g, new THREE.SphereGeometry(0.16, 5, 4), 0x7fb03a, -0.35, 1.5, 0.35);
-    var rv;
-    for (rv = -2; rv <= 2; rv++) { axiePart(g, new THREE.SphereGeometry(0.08, 4, 3), 0xd5d8db, 0.15 + rv * 0.42, 1.15, 1.62 - Math.abs(rv) * 0.12); }
-    // suculenta: roseta de petalas menta nas costas
-    for (a = 0; a < 7; a++) {
-      var pa = a * 0.898;
-      axiePart(g, new THREE.ConeGeometry(0.42, 1.35, 5), a % 2 ? 0x5fc9b0 : 0x8be9d2, -0.55 + Math.cos(pa) * 0.55, 1.2 + 0.05 * (a % 2), -1.0 + Math.sin(pa) * 0.55, Math.sin(pa) * 0.75, 0, -Math.cos(pa) * 0.75);
-    }
-    axiePart(g, new THREE.ConeGeometry(0.34, 1.1, 5), 0xc4f5e8, -0.55, 1.45, -1.0);
-    // cicatriz em X (flanco esquerdo)
-    axiePart(g, new THREE.BoxGeometry(0.07, 1.05, 0.15), 0x467e14, -1.9, 0.15, 0.35, 0.75, 0, 0);
-    axiePart(g, new THREE.BoxGeometry(0.07, 1.05, 0.15), 0x467e14, -1.9, 0.15, 0.35, -0.75, 0, 0);
-    // broto de folha na cauda
-    axiePart(g, new THREE.ConeGeometry(0.4, 1.3, 5), 0x76d92a, -1.55, -0.3, -1.6, -1.7, 0, 0.3);
-    axiePart(g, new THREE.ConeGeometry(0.3, 1.0, 5), 0x9be21c, -1.75, -0.15, -1.9, -1.9, 0, 0.6);
   } else if (cls === 'aqua') {
-    // AQUATICA (arte 2D): olhos de conta, bochechas rosa, sorriso, garras de caranguejo
-    // vermelhas no topo, barbatanas azuis (traseira e lateral) e barriga clara.
-    axiePart(g, new THREE.SphereGeometry(1.25, 9, 6), 0x9ff7e8, 0, -0.55, 0.75, 0, 0, 0);
-    for (s = -1; s <= 1; s += 2) {
-      axiePart(g, new THREE.SphereGeometry(0.34, 7, 6), 0x2b1a3a, s * 0.8, 0.5, 1.72);
-      axiePart(g, new THREE.SphereGeometry(0.11, 5, 4), 0xffffff, s * 0.72, 0.66, 2.02);
-      axiePart(g, new THREE.SphereGeometry(0.4, 6, 5), 0xff8fb1, s * 1.3, -0.1, 1.42, 0, 0, 0);
-      // garras (pinça de duas pontas) vermelhas com ponta clara
-      axiePart(g, new THREE.ConeGeometry(0.58, 1.35, 5), 0xe8483a, s * 0.95, 1.75, 0.15, 0, 0, -s * 0.5);
-      axiePart(g, new THREE.ConeGeometry(0.42, 1.05, 5), 0xf05f4d, s * 1.5, 1.6, 0.05, 0, 0, -s * 0.05);
-      axiePart(g, new THREE.ConeGeometry(0.22, 0.5, 4), 0xffd7cf, s * 1.02, 2.3, 0.15, 0, 0, -s * 0.5);
-      // barbatana lateral
-      axiePart(g, new THREE.ConeGeometry(0.5, 1.5, 4), 0x5aa8e8, s * 1.95, -0.1, -0.6, 0, 0, -s * 1.2);
-    }
-    axiePart(g, new THREE.TorusGeometry(0.3, 0.07, 4, 8, Math.PI), 0x2b1a3a, 0, -0.32, 2.02, 0, 0, Math.PI);
-    var fin = axiePart(g, new THREE.ConeGeometry(0.95, 2.1, 4), 0x6fb6e8, 0, 0.1, -2.35, -1.6, 0, 0);
-    fin.scale.set(0.35, 1, 1);
-    axiePart(g, new THREE.ConeGeometry(0.4, 1.0, 4), 0x8ad0f5, 0, 1.5, -0.4, -0.5, 0, 0);
-    axiePart(g, new THREE.ConeGeometry(0.15, 0.6, 4), 0x6acb5a, 0, 1.65, 0.7);
+    // GOTA: gotinha de agua na cabeca + reflexo
+    var drop = new THREE.Group();
+    var dropBall = new THREE.SphereGeometry(0.5, 14, 10);
+    axiePart(drop, dropBall, 0x7fdcff, 0, 0, 0, 0, 0, 0, true);
+    axiePart(drop, new THREE.ConeGeometry(0.46, 0.85, 14), 0x7fdcff, 0, 0.55, 0, 0, 0, 0, true);
+    axiePart(drop, new THREE.SphereGeometry(0.12, 8, 6), 0xffffff, -0.18, 0.15, 0.4, 0, 0, 0, true);
+    drop.position.set(0, 2.15, 0.05);
+    g.add(drop);
   } else {
-    // BESTA (arte 2D): olhos grandes verde-agua com brilho, focinho claro, orelhas de raposa
-    // grandes, folha de caqui no topo, chifre marrom atras e cauda felpuda branca.
-    axiePart(g, new THREE.SphereGeometry(1.25, 9, 6), 0xffd9a0, 0, -0.5, 0.95, 0, 0, 0);
+    // GARRA: tufo de pelo espetado no topo + patinhas com 3 garrinhas
+    for (a = -1; a <= 1; a++) {
+      axiePart(g, new THREE.ConeGeometry(0.28, 0.95, 8), a === 0 ? 0xff8a1f : 0xffb562, a * 0.38, 1.95 - Math.abs(a) * 0.12, 0.25, 0, 0, -a * 0.45, true);
+    }
     for (s = -1; s <= 1; s += 2) {
-      // olho de GATO da arte 2D "colado" na cara (nada sai pra fora do corpo): discos FINOS
-      // empilhados sobre a superficie do corpo e alinhados a normal dela. Amendoado, verde com miolo
-      // claro, contorno verde-escuro, pupila em FENDA vertical e brilho branco.
-      var eyeX = s * 0.8, eyeY = 0.5;
-      var eyeZ = 1.98 * Math.sqrt(Math.max(0.05, 1 - (eyeX / 1.944) * (eyeX / 1.944) - (eyeY / 1.548) * (eyeY / 1.548)));
-      var eyeN = new THREE.Vector3(eyeX / (1.944 * 1.944), eyeY / (1.548 * 1.548), eyeZ / (1.98 * 1.98)).normalize();
-      var eye = new THREE.Group();
-      eye.position.set(eyeX, eyeY, eyeZ);
-      eye.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), eyeN);
-      eye.rotateZ(-s * 0.16); // canto externo um pouco mais alto (olhar de gato)
-      eye.scale.set(0.75, 0.75, 1); // olho 25% menor (so largura/altura; a espessura fina continua rente a cara)
-      g.add(eye);
-      var eyeLayers = [
-        [0.8, 0.72, 0x1c5e34, 0.12, 0, 0],
-        [0.68, 0.6, 0x55d47c, 0.15, 0, -0.02],
-        [0.44, 0.4, 0x9beb92, 0.18, 0, 0.04],
-        [0.12, 0.46, 0x0c2a17, 0.2, 0, 0],
-        [0.72, 0.6, 0x1c5e34, 0.12, 0, 0.13], // borda superior mais grossa (palpebra), dentro do contorno
-        [0.14, 0.14, 0xffffff, 0.23, -0.24, 0.24]
-      ];
-      var li;
-      for (li = 0; li < eyeLayers.length; li++) {
-        var L = eyeLayers[li];
-        var eg = new THREE.SphereGeometry(1, 16, 10);
-        eg.scale(L[0], L[1], 0.05);
-        axiePart(eye, eg, L[2], L[4], L[5], L[3]);
+      for (a = -1; a <= 1; a++) {
+        axiePart(g, new THREE.ConeGeometry(0.06, 0.22, 6), 0xfff4e0, s * 0.7 + a * 0.22, -1.42, 0.98, Math.PI / 2, 0, 0, true);
       }
-      axiePart(g, new THREE.ConeGeometry(0.85, 2.0, 4), def.body, s * 1.0, 1.75, 0.2, 0, 0, -s * 0.25);
-      axiePart(g, new THREE.ConeGeometry(0.5, 1.35, 4), 0xffd9a0, s * 1.0, 1.7, 0.42, 0, 0, -s * 0.25);
     }
-    axiePart(g, new THREE.SphereGeometry(0.17, 5, 4), 0x5a3b1e, 0, -0.12, 2.05);
-    axiePart(g, new THREE.TorusGeometry(0.22, 0.05, 4, 8, Math.PI), 0x5a3b1e, 0, -0.42, 1.98, 0, 0, Math.PI);
-    // folha de caqui: 4 folhas em cruz + talo
-    for (a = 0; a < 4; a++) {
-      var la = a * 1.571 + 0.4;
-      axiePart(g, new THREE.ConeGeometry(0.5, 1.3, 4), a % 2 ? 0x5fae2c : 0x7fc63a, Math.cos(la) * 0.55, 1.5, 0.2 + Math.sin(la) * 0.55, Math.sin(la) * 1.15, 0, -Math.cos(la) * 1.15);
-    }
-    axiePart(g, new THREE.CylinderGeometry(0.15, 0.2, 0.7, 5), 0x8a9a3a, 0, 1.85, 0.2);
-    // chifre marrom e cauda felpuda
-    axiePart(g, new THREE.ConeGeometry(0.42, 1.6, 5), 0x8a5a2b, -1.5, 0.9, -0.9, -0.3, 0, 0.6);
-    axiePart(g, new THREE.SphereGeometry(0.85, 7, 6), 0xf2eee4, 0, 0.1, -2.2);
-    axiePart(g, new THREE.ConeGeometry(0.6, 1.2, 5), 0xffffff, 0, 0.5, -2.9, -1.2, 0, 0);
   }
   return g;
 }
@@ -4540,6 +4500,12 @@ function findPath(ax, az, bx, bz, opts) {
 // Ponto a "lead" unidades a frente do ponto do caminho mais proximo do bot +
 // quanto falta ate o fim do caminho.
 function pathCarrot(path, x, z, lead) {
+  if (!path || !path.pts || path.pts.length < 2) {
+    // Caminho degenerado (ex.: o bot ja esta na mesma celula do alvo de resgate): mira direto no unico
+    // ponto (ou fica parado) em vez de quebrar o loop do jogo.
+    var only = (path && path.pts && path.pts[0]) || { x: x, z: z };
+    return { x: only.x, z: only.z, remaining: Math.sqrt((only.x - x) * (only.x - x) + (only.z - z) * (only.z - z)) };
+  }
   var best = Infinity, bi = 0, bt = 0, i;
   for (i = 0; i < path.pts.length - 1; i++) {
     var a = path.pts[i], b = path.pts[i + 1];
@@ -5282,6 +5248,7 @@ function updateCentipedes(delta) {
   var c;
   for (c = 0; c < G.centipedes.length; c++) {
     var cent = G.centipedes[c];
+    if (cent.knock) { stepWolfKnock(cent); } // deslizamento do empurrao (visual + hitbox juntos)
 
     // Pausado: fica parado onde esta (so mantem os segmentos do corpo
     // renderizados na posicao atual), sem acumular movimento novo.
@@ -6128,14 +6095,14 @@ function pushCone(caster, dirX, dirZ, prof) {
     var relX = resolvedW.x - cent.segStartX, relZ = resolvedW.z - cent.segStartZ;
     var newU = clampNum(relX * cent.ux + relZ * cent.uz, cent.uMin, cent.uMax);
     var vb = wolfVBoundsAtU(cent.vBins, newU);
-    cent.u = newU;
-    cent.v = clampNum(relX * cent.nx + relZ * cent.nz, vb.vMin, vb.vMax);
+    var wolfDur = clampNum(0.16 + actualDistW / 240, KNOCK_ANIM_MIN, KNOCK_ANIM_MAX);
+    startWolfKnock(cent, newU, clampNum(relX * cent.nx + relZ * cent.nz, vb.vMin, vb.vMax), wolfDur); // desliza ate o destino (antes: teleporte)
     cent.slowUntil = G.totalTime + PUSH_SLOW_DURATION;
     // "Mini stun" (pedido do usuario) - so quando bateu numa parede de
     // verdade no caminho (percorreu bem menos que o empurrao pretendido).
     // Reusa pausedUntil (a mesma pausa natural entre travessias).
     if (actualDistW < prof.knock - PUSH_WALL_STOP_EPS) {
-      cent.pausedUntil = Math.max(cent.pausedUntil, G.totalTime + prof.stun);
+      cent.pausedUntil = Math.max(cent.pausedUntil, G.totalTime + wolfDur + prof.stun); // conta a partir do fim do slide
     }
     pushedCount++;
   }
@@ -6157,16 +6124,124 @@ function pushCone(caster, dirX, dirZ, prof) {
 
 // Empurrao generico (jogador OU bot) com colisao de parede: se bateu na parede
 // no caminho, "mini stun" (bot: stunnedUntil; jogador: rootUntil).
-function knockMember(m, dirX, dirZ, knock, stun) {
-  var res = moveWithCollision(m.position.x, m.position.z, dirX * knock, dirZ * knock);
-  var travelled = Math.sqrt((res.x - m.position.x) * (res.x - m.position.x) + (res.z - m.position.z) * (res.z - m.position.z));
-  m.position.x = res.x;
-  m.position.z = res.z;
-  if (m.group) { m.group.position.x = res.x; m.group.position.z = res.z; }
-  if (travelled < knock - PUSH_WALL_STOP_EPS) {
-    if (m === G.player) { m.rootUntil = Math.max(m.rootUntil, G.totalTime + stun); }
-    else { m.stunnedUntil = Math.max(m.stunnedUntil, G.totalTime + stun); }
+// O destino do empurrao continua sendo calculado NA HORA, com a mesma varredura de colisao de antes
+// (mesma distancia, mesmas paredes) - so que o Axie agora DESLIZA ate la em vez de teleportar: posicao
+// (= hitbox) e modelo andam juntos pelo mesmo caminho, num easing suave de KNOCK_ANIM_MIN..MAX segundos.
+var KNOCK_ANIM_MIN = 0.18;
+var KNOCK_ANIM_MAX = 0.34;
+// Mesma varredura de moveWithCollision, mas devolvendo TODOS os pontos do caminho (o slide segue as curvas
+// de parede em vez de cortar caminho).
+function collisionPath(x, z, dx, dz) {
+  var MOVE_STEP = 4.0, dist = Math.sqrt(dx * dx + dz * dz);
+  var steps = Math.max(1, Math.ceil(dist / MOVE_STEP)), stepX = dx / steps, stepZ = dz / steps;
+  var pts = [{ x: x, z: z }], curX = x, curZ = z, i;
+  for (i = 0; i < steps; i++) {
+    var resolved = resolveWallCollisions(curX + stepX, curZ + stepZ);
+    curX = resolved.x; curZ = resolved.z;
+    pts.push({ x: curX, z: curZ });
   }
+  return pts;
+}
+// Ponto do caminho do empurrao a "s" unidades de distancia percorrida.
+function knockPointAt(kn, s) {
+  var i, n = kn.pts.length;
+  if (s <= 0) { return kn.pts[0]; }
+  for (i = 0; i < n - 1; i++) {
+    if (s <= kn.cum[i + 1] || i === n - 2) {
+      var l = kn.cum[i + 1] - kn.cum[i], u = l > 0.0001 ? clampNum((s - kn.cum[i]) / l, 0, 1) : 1;
+      return { x: kn.pts[i].x + (kn.pts[i + 1].x - kn.pts[i].x) * u, z: kn.pts[i].z + (kn.pts[i + 1].z - kn.pts[i].z) * u };
+    }
+  }
+  return kn.pts[n - 1];
+}
+// Empurrao ainda em andamento: termina AGORA (o deslocamento total continua o mesmo) - usado quando
+// chega um segundo empurrao antes do primeiro acabar.
+function flushKnock(m) {
+  var kn = m.knock;
+  if (!kn) { return; }
+  m.knock = null;
+  var a = knockPointAt(kn, kn.applied), b = knockPointAt(kn, kn.total);
+  var res = moveWithCollision(m.position.x, m.position.z, b.x - a.x, b.z - a.z);
+  m.position.x = res.x; m.position.z = res.z;
+  if (m.group) { m.group.position.x = res.x; m.group.position.z = res.z; }
+}
+function knockMember(m, dirX, dirZ, knock, stun) {
+  flushKnock(m);
+  var pts = collisionPath(m.position.x, m.position.z, dirX * knock, dirZ * knock);
+  var cum = [0], k;
+  for (k = 1; k < pts.length; k++) {
+    cum.push(cum[k - 1] + Math.sqrt((pts[k].x - pts[k - 1].x) * (pts[k].x - pts[k - 1].x) + (pts[k].z - pts[k - 1].z) * (pts[k].z - pts[k - 1].z)));
+  }
+  var travelled = cum[cum.length - 1];
+  var dur = clampNum(0.16 + travelled / 240, KNOCK_ANIM_MIN, KNOCK_ANIM_MAX);
+  if (travelled > 0.001) {
+    m.knock = { pts: pts, cum: cum, total: travelled, t0: G.totalTime, dur: dur, applied: 0, dirX: dirX, dirZ: dirZ, trailAt: 0 };
+  }
+  // Bateu na parede: o mini-stun/impacto continua igual, so que conta a partir do FIM do deslizamento.
+  if (travelled < knock - PUSH_WALL_STOP_EPS) {
+    var stunEnd = G.totalTime + (travelled > 0.001 ? dur : 0) + stun;
+    if (m === G.player) { m.rootUntil = Math.max(m.rootUntil, stunEnd); }
+    else { m.stunnedUntil = Math.max(m.stunnedUntil, stunEnd); }
+  }
+}
+// Rastro leve no gelo: elipse clara esticada na direcao do empurrao que some rapido.
+function spawnKnockTrail(x, z, dirX, dirZ) {
+  var mat = rangeMat(0xdff6ff, 0.5), mesh = new THREE.Mesh(new THREE.CircleGeometry(1, 14), mat);
+  var holder = new THREE.Group();
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.scale.set(1.7, 4.6, 1);
+  holder.add(mesh);
+  holder.position.set(x, 0.16, z);
+  holder.rotation.y = Math.atan2(dirX, dirZ);
+  G.scene.add(holder);
+  spawnFx(0.4, function (k) { mat.opacity = 0.5 * (1 - k); }, function () {
+    G.scene.remove(holder);
+    mesh.geometry.dispose();
+    mat.dispose();
+  });
+}
+// A cada frame: avanca o deslizamento de todo Axie empurrado (jogador e bots). O movimento entra como
+// DESLOCAMENTO somado (o proprio movimento/slide do Axie continua normal por cima) e passa pela mesma
+// colisao de parede; a hitbox e o modelo sao a mesma posicao, entao acompanham juntos.
+function updateKnockbacks() {
+  var all = [G.player].concat(G.allies, G.enemies), i;
+  for (i = 0; i < all.length; i++) {
+    var m = all[i], kn = m.knock;
+    if (!kn) { continue; }
+    if (m.state !== 'racing') { m.knock = null; continue; } // congelou/respawnou no meio: para
+    var k = clampNum((G.totalTime - kn.t0) / kn.dur, 0, 1);
+    var s = kn.total * (1 - Math.pow(1 - k, 3)); // ease-out cubico: arranca rapido e desacelera
+    var a = knockPointAt(kn, kn.applied), b = knockPointAt(kn, s);
+    var res = moveWithCollision(m.position.x, m.position.z, b.x - a.x, b.z - a.z);
+    m.position.x = res.x; m.position.z = res.z;
+    if (m.group) { m.group.position.x = res.x; m.group.position.z = res.z; }
+    kn.applied = s;
+    if (G.totalTime >= kn.trailAt && k < 0.85) {
+      kn.trailAt = G.totalTime + 0.045;
+      spawnKnockTrail(res.x, res.z, kn.dirX, kn.dirZ);
+    }
+    if (k >= 1) { m.knock = null; }
+  }
+}
+// Lobos empurrados (Empurrar): mesma ideia, deslizando em (u,v) da trilha ate o destino ja calculado.
+function startWolfKnock(cent, newU, newV, dur) {
+  flushWolfKnock(cent);
+  cent.knock = { dU: newU - cent.u, dV: newV - cent.v, t0: G.totalTime, dur: dur, applied: 0 };
+}
+function flushWolfKnock(cent) {
+  var kn = cent.knock;
+  if (!kn) { return; }
+  cent.knock = null;
+  cent.u += kn.dU * (1 - kn.applied);
+  cent.v += kn.dV * (1 - kn.applied);
+}
+function stepWolfKnock(cent) {
+  var kn = cent.knock;
+  var k = clampNum((G.totalTime - kn.t0) / kn.dur, 0, 1), e = 1 - Math.pow(1 - k, 3);
+  cent.u += kn.dU * (e - kn.applied);
+  cent.v += kn.dV * (e - kn.applied);
+  kn.applied = e;
+  if (k >= 1) { cent.knock = null; }
 }
 // Slot H por classe: Planta = Invulneravel em AREA (protege aliados num
 // circulo de 19.5), Besta = Pisao (area de 19.5), Aquatica = Cuspe de agua
@@ -6273,6 +6348,9 @@ function updateBotSlip(bot, delta) {
 var DASH_CONTACT_RADIUS = PLAYER_RADIUS * 2 + 1;
 var DASH_PLANT_SLOW_FACTOR = 0.55;
 var DASH_PLANT_SLOW_DURATION = 2.5;
+// BESTA: Dash atordoa Axies rivais que encontra no caminho (pedido do usuario) - so PLAYERS, NUNCA mobs
+// (lobos/estalagmites nao sao afetados pelo Dash da Besta, so pelo da Planta, ver abaixo).
+var BEAST_DASH_STUN_DURATION = 1.5;
 // m = quem esta no Dash (jogador ou bot), (x0,z0)->(x1,z1) = trecho percorrido
 // neste frame. Varre o TRECHO (nao so o ponto final): em DASH_SPEED um frame
 // anda bastante e passaria "por cima" de alguem sem encostar de fato.
@@ -6286,6 +6364,21 @@ function applyDashContacts(m, x0, z0, x1, z1) {
     if (pointToSegmentDistance(mate.position.x, mate.position.z, x0, z0, x1, z1) < DASH_CONTACT_RADIUS + SAVE_TOUCH_EXTRA) {
       saveFrozenMember(mate);
     }
+  }
+  if (m.cls === 'beast') {
+    // BESTA: nao mexe em mobs, so atordoa PLAYERS rivais (nunca mata/congela).
+    var beastFoes = getTeamMembers(otherTeam(m.team));
+    for (i = 0; i < beastFoes.length; i++) {
+      var bf = beastFoes[i];
+      if (bf.state !== 'racing') { continue; }
+      if (pointToSegmentDistance(bf.position.x, bf.position.z, x0, z0, x1, z1) < DASH_CONTACT_RADIUS) {
+        var stunEnd = G.totalTime + BEAST_DASH_STUN_DURATION;
+        if (bf === G.player) { bf.rootUntil = Math.max(bf.rootUntil, stunEnd); }
+        else { bf.rootUntil = Math.max(bf.rootUntil, stunEnd); bf.stunnedUntil = Math.max(bf.stunnedUntil, stunEnd); }
+        if (!bf.dashHitAt || G.totalTime - bf.dashHitAt > 1) { bf.dashHitAt = G.totalTime; feedbackHit(bf, 'stun'); }
+      }
+    }
+    return;
   }
   if (m.cls !== 'plant') { return; }
   // PLANTA: destroi estalagmites e lobos no caminho do Dash...
@@ -7281,7 +7374,7 @@ function createNameplates() {
     el.style.setProperty('--tc', TEAM_COLORS[m.team] || '#ffffff');
     var nm = document.createElement('span');
     nm.className = 'np-name';
-    nm.textContent = m.name || 'Axie';
+    nm.textContent = m.name || 'Pipo';
     var info = document.createElement('span');
     info.className = 'np-info';
     el.appendChild(nm);
@@ -8218,6 +8311,7 @@ function animate() {
     updateAimHud();
     updateCentipedes(delta);
     updateTeamBots(delta);
+    updateKnockbacks();
     updateProjectiles(delta);
     updateLives(delta);
     updateRescues();
@@ -8512,6 +8606,7 @@ function musicSourceUrl() {
   return 'castle_escape.mp4';
 }
 function startMusic() {
+  if (!MUSIC_ENABLED) { return; }
   GAME_AUDIO.musicWanted = true;
   try {
     if (!GAME_AUDIO.musicEl) {
@@ -9166,7 +9261,36 @@ function setLanguage(code) {
   applyKeybindLabels();
 }
 
+// Monta o titulo da tela inicial (letras de balao) a partir de GAME_TITLE.
+function applyGameTitle() {
+  document.title = GAME_TITLE;
+  var pw = document.getElementById('password-title');
+  if (pw) { pw.textContent = GAME_TITLE; }
+  var h = document.querySelector('.game-title');
+  if (!h) { return; }
+  h.setAttribute('aria-label', GAME_TITLE);
+  h.innerHTML = '';
+  GAME_TITLE.split(' ').forEach(function (word) {
+    var w = document.createElement('span');
+    w.className = 'gt-word';
+    w.setAttribute('aria-hidden', 'true');
+    word.split('').forEach(function (ch, i) {
+      var l = document.createElement('span');
+      l.className = i === 0 ? 'l gt-cap' : 'l';
+      l.textContent = ch;
+      w.appendChild(l);
+    });
+    h.appendChild(w);
+  });
+  if (!MUSIC_ENABLED) {
+    var mus = document.getElementById('opt-music');
+    var sec = mus && mus.closest('.opt-section');
+    if (sec) { sec.hidden = true; }
+  }
+}
+
 function setupMenus() {
+  applyGameTitle();
   applyStaticI18n();
   var langSel = document.getElementById('opt-lang');
   if (langSel) { langSel.addEventListener('change', function () { setLanguage(langSel.value); }); }
@@ -9299,6 +9423,12 @@ function showVictoryScreen(team) {
 // tela de senha visivel (ver #password-gate em index.html/style.css), o
 // canvas do Three.js nem chega a ser inicializado.
 var GAME_PASSWORD = '20221';
+// Build publica (GitHub Pages): a senha continua LIGADA por padrao. Duas formas faceis de liberar o jogo:
+//  1) PASSWORD_ENABLED = false  -> ninguem precisa de senha (site aberto);
+//  2) abrir o link com "?judge" (ex.: https://USER.github.io/REPO/?judge) -> pula a senha so nesse acesso
+//     (JUDGE_LINK = false desliga esse atalho).
+var PASSWORD_ENABLED = false; // jogo aberto a todos (senha desligada)
+var JUDGE_LINK = true;
 
 function setupPasswordGate() {
   var gate = document.getElementById('password-gate');
@@ -9334,8 +9464,8 @@ function setupPasswordGate() {
   });
   // Voltando ao menu depois de uma partida (recarrega a pagina, ver
   // showVictoryScreen) a senha ja digitada nesta sessao nao e pedida de novo.
-  var alreadyUnlocked = false;
-  try { alreadyUnlocked = window.sessionStorage.getItem('axie_pw_ok') === '1'; } catch (e) {}
+  var alreadyUnlocked = !PASSWORD_ENABLED || (JUDGE_LINK && /[?&]judge(=|&|$)/.test(window.location.search));
+  try { if (window.sessionStorage.getItem('axie_pw_ok') === '1') { alreadyUnlocked = true; } } catch (e) {}
   if (alreadyUnlocked) {
     started = true;
     gate.style.display = 'none';
