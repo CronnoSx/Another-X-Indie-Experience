@@ -185,7 +185,9 @@ var I18N = {
   'hit.spit.tag': ['Spit!', 'Cuspe!'],
   'hit.spit.text': ['Caught by WATER SPIT! (slipping)', 'Pego pelo CUSPE DE ÁGUA! (escorregando)'],
   'hit.dash.tag': ['Dash!', 'Dash!'],
-  'hit.dash.text': ['Run over by the PLANT DASH! (slowed)', 'Atropelado pelo DASH DA PLANTA! (lento)']
+  'hit.dash.text': ['Run over by the PLANT DASH! (slowed)', 'Atropelado pelo DASH DA PLANTA! (lento)'],
+  'hit.stun.tag': ['Stunned!', 'Atordoado!'],
+  'hit.stun.text': ['Run over by the BEAST DASH! (stunned)', 'Atropelado pelo DASH DA BESTA! (atordoado)']
 };
 function TXT(key) {
   var entry = I18N[key];
@@ -462,11 +464,11 @@ var STOMP_KNOCKBACK = 30;
 var STOMP_SLOW_FACTOR = 0.3;                  // slow FORTE (30% da velocidade)...
 var STOMP_SLOW_DURATION = 3;                  // ...por 3 segundos
 var LEAF_CHARGES = 3;
-var LEAF_RECHARGE = 6;           // segundos pra recuperar cada carga
+var LEAF_RECHARGE = 6 * 0.85;    // segundos pra recuperar cada carga (era 6, -15% a pedido do usuario)
 var LEAF_CAST_GAP = 0.35;        // intervalo minimo entre dois disparos
 var LEAF_SPEED = 170;            // projeteis rapidos
 var LEAF_RANGE = 128;            // DOBRO da distancia anterior (era 64)
-var LEAF_SIZE_MULT = 4.5;         // tamanho do projetil (folha): era 6x, reduzido em 25% (pedido do usuario)
+var LEAF_SIZE_MULT = 4.5 * 0.85;  // tamanho do projetil (folha): era 4.5 (ja -25% de 6), agora -15% de novo (pedido do usuario)
 var LEAF_RADIUS = 0.8 * LEAF_SIZE_MULT;  // raio do cone (visual = area de acerto)
 var LEAF_HIT_RADIUS = PLAYER_RADIUS + LEAF_RADIUS;
 var JET_PROJ_RADIUS = PLAYER_RADIUS;    // Jato: projetil com DIAMETRO ~ hitbox do Axie
@@ -1949,7 +1951,8 @@ var HIT_FX = {
   push:  { color: 0xffb347 },
   stomp: { color: 0xff9d2e },
   spit:  { color: 0x4fc3ff },
-  dash:  { color: 0x7de35a }
+  dash:  { color: 0x7de35a },
+  stun:  { color: 0xffe066 }
 };
 function cssColor(hex) { return '#' + ('000000' + hex.toString(16)).slice(-6); }
 function hitFlash(hex) {
@@ -4540,6 +4543,12 @@ function findPath(ax, az, bx, bz, opts) {
 // Ponto a "lead" unidades a frente do ponto do caminho mais proximo do bot +
 // quanto falta ate o fim do caminho.
 function pathCarrot(path, x, z, lead) {
+  if (!path || !path.pts || path.pts.length < 2) {
+    // Caminho degenerado (ex.: o bot ja esta na mesma celula do alvo de resgate): mira direto no unico
+    // ponto (ou fica parado) em vez de quebrar o loop do jogo.
+    var only = (path && path.pts && path.pts[0]) || { x: x, z: z };
+    return { x: only.x, z: only.z, remaining: Math.sqrt((only.x - x) * (only.x - x) + (only.z - z) * (only.z - z)) };
+  }
   var best = Infinity, bi = 0, bt = 0, i;
   for (i = 0; i < path.pts.length - 1; i++) {
     var a = path.pts[i], b = path.pts[i + 1];
@@ -5282,6 +5291,7 @@ function updateCentipedes(delta) {
   var c;
   for (c = 0; c < G.centipedes.length; c++) {
     var cent = G.centipedes[c];
+    if (cent.knock) { stepWolfKnock(cent); } // deslizamento do empurrao (visual + hitbox juntos)
 
     // Pausado: fica parado onde esta (so mantem os segmentos do corpo
     // renderizados na posicao atual), sem acumular movimento novo.
@@ -6128,14 +6138,14 @@ function pushCone(caster, dirX, dirZ, prof) {
     var relX = resolvedW.x - cent.segStartX, relZ = resolvedW.z - cent.segStartZ;
     var newU = clampNum(relX * cent.ux + relZ * cent.uz, cent.uMin, cent.uMax);
     var vb = wolfVBoundsAtU(cent.vBins, newU);
-    cent.u = newU;
-    cent.v = clampNum(relX * cent.nx + relZ * cent.nz, vb.vMin, vb.vMax);
+    var wolfDur = clampNum(0.16 + actualDistW / 240, KNOCK_ANIM_MIN, KNOCK_ANIM_MAX);
+    startWolfKnock(cent, newU, clampNum(relX * cent.nx + relZ * cent.nz, vb.vMin, vb.vMax), wolfDur); // desliza ate o destino (antes: teleporte)
     cent.slowUntil = G.totalTime + PUSH_SLOW_DURATION;
     // "Mini stun" (pedido do usuario) - so quando bateu numa parede de
     // verdade no caminho (percorreu bem menos que o empurrao pretendido).
     // Reusa pausedUntil (a mesma pausa natural entre travessias).
     if (actualDistW < prof.knock - PUSH_WALL_STOP_EPS) {
-      cent.pausedUntil = Math.max(cent.pausedUntil, G.totalTime + prof.stun);
+      cent.pausedUntil = Math.max(cent.pausedUntil, G.totalTime + wolfDur + prof.stun); // conta a partir do fim do slide
     }
     pushedCount++;
   }
@@ -6157,16 +6167,124 @@ function pushCone(caster, dirX, dirZ, prof) {
 
 // Empurrao generico (jogador OU bot) com colisao de parede: se bateu na parede
 // no caminho, "mini stun" (bot: stunnedUntil; jogador: rootUntil).
-function knockMember(m, dirX, dirZ, knock, stun) {
-  var res = moveWithCollision(m.position.x, m.position.z, dirX * knock, dirZ * knock);
-  var travelled = Math.sqrt((res.x - m.position.x) * (res.x - m.position.x) + (res.z - m.position.z) * (res.z - m.position.z));
-  m.position.x = res.x;
-  m.position.z = res.z;
-  if (m.group) { m.group.position.x = res.x; m.group.position.z = res.z; }
-  if (travelled < knock - PUSH_WALL_STOP_EPS) {
-    if (m === G.player) { m.rootUntil = Math.max(m.rootUntil, G.totalTime + stun); }
-    else { m.stunnedUntil = Math.max(m.stunnedUntil, G.totalTime + stun); }
+// O destino do empurrao continua sendo calculado NA HORA, com a mesma varredura de colisao de antes
+// (mesma distancia, mesmas paredes) - so que o Axie agora DESLIZA ate la em vez de teleportar: posicao
+// (= hitbox) e modelo andam juntos pelo mesmo caminho, num easing suave de KNOCK_ANIM_MIN..MAX segundos.
+var KNOCK_ANIM_MIN = 0.18;
+var KNOCK_ANIM_MAX = 0.34;
+// Mesma varredura de moveWithCollision, mas devolvendo TODOS os pontos do caminho (o slide segue as curvas
+// de parede em vez de cortar caminho).
+function collisionPath(x, z, dx, dz) {
+  var MOVE_STEP = 4.0, dist = Math.sqrt(dx * dx + dz * dz);
+  var steps = Math.max(1, Math.ceil(dist / MOVE_STEP)), stepX = dx / steps, stepZ = dz / steps;
+  var pts = [{ x: x, z: z }], curX = x, curZ = z, i;
+  for (i = 0; i < steps; i++) {
+    var resolved = resolveWallCollisions(curX + stepX, curZ + stepZ);
+    curX = resolved.x; curZ = resolved.z;
+    pts.push({ x: curX, z: curZ });
   }
+  return pts;
+}
+// Ponto do caminho do empurrao a "s" unidades de distancia percorrida.
+function knockPointAt(kn, s) {
+  var i, n = kn.pts.length;
+  if (s <= 0) { return kn.pts[0]; }
+  for (i = 0; i < n - 1; i++) {
+    if (s <= kn.cum[i + 1] || i === n - 2) {
+      var l = kn.cum[i + 1] - kn.cum[i], u = l > 0.0001 ? clampNum((s - kn.cum[i]) / l, 0, 1) : 1;
+      return { x: kn.pts[i].x + (kn.pts[i + 1].x - kn.pts[i].x) * u, z: kn.pts[i].z + (kn.pts[i + 1].z - kn.pts[i].z) * u };
+    }
+  }
+  return kn.pts[n - 1];
+}
+// Empurrao ainda em andamento: termina AGORA (o deslocamento total continua o mesmo) - usado quando
+// chega um segundo empurrao antes do primeiro acabar.
+function flushKnock(m) {
+  var kn = m.knock;
+  if (!kn) { return; }
+  m.knock = null;
+  var a = knockPointAt(kn, kn.applied), b = knockPointAt(kn, kn.total);
+  var res = moveWithCollision(m.position.x, m.position.z, b.x - a.x, b.z - a.z);
+  m.position.x = res.x; m.position.z = res.z;
+  if (m.group) { m.group.position.x = res.x; m.group.position.z = res.z; }
+}
+function knockMember(m, dirX, dirZ, knock, stun) {
+  flushKnock(m);
+  var pts = collisionPath(m.position.x, m.position.z, dirX * knock, dirZ * knock);
+  var cum = [0], k;
+  for (k = 1; k < pts.length; k++) {
+    cum.push(cum[k - 1] + Math.sqrt((pts[k].x - pts[k - 1].x) * (pts[k].x - pts[k - 1].x) + (pts[k].z - pts[k - 1].z) * (pts[k].z - pts[k - 1].z)));
+  }
+  var travelled = cum[cum.length - 1];
+  var dur = clampNum(0.16 + travelled / 240, KNOCK_ANIM_MIN, KNOCK_ANIM_MAX);
+  if (travelled > 0.001) {
+    m.knock = { pts: pts, cum: cum, total: travelled, t0: G.totalTime, dur: dur, applied: 0, dirX: dirX, dirZ: dirZ, trailAt: 0 };
+  }
+  // Bateu na parede: o mini-stun/impacto continua igual, so que conta a partir do FIM do deslizamento.
+  if (travelled < knock - PUSH_WALL_STOP_EPS) {
+    var stunEnd = G.totalTime + (travelled > 0.001 ? dur : 0) + stun;
+    if (m === G.player) { m.rootUntil = Math.max(m.rootUntil, stunEnd); }
+    else { m.stunnedUntil = Math.max(m.stunnedUntil, stunEnd); }
+  }
+}
+// Rastro leve no gelo: elipse clara esticada na direcao do empurrao que some rapido.
+function spawnKnockTrail(x, z, dirX, dirZ) {
+  var mat = rangeMat(0xdff6ff, 0.5), mesh = new THREE.Mesh(new THREE.CircleGeometry(1, 14), mat);
+  var holder = new THREE.Group();
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.scale.set(1.7, 4.6, 1);
+  holder.add(mesh);
+  holder.position.set(x, 0.16, z);
+  holder.rotation.y = Math.atan2(dirX, dirZ);
+  G.scene.add(holder);
+  spawnFx(0.4, function (k) { mat.opacity = 0.5 * (1 - k); }, function () {
+    G.scene.remove(holder);
+    mesh.geometry.dispose();
+    mat.dispose();
+  });
+}
+// A cada frame: avanca o deslizamento de todo Axie empurrado (jogador e bots). O movimento entra como
+// DESLOCAMENTO somado (o proprio movimento/slide do Axie continua normal por cima) e passa pela mesma
+// colisao de parede; a hitbox e o modelo sao a mesma posicao, entao acompanham juntos.
+function updateKnockbacks() {
+  var all = [G.player].concat(G.allies, G.enemies), i;
+  for (i = 0; i < all.length; i++) {
+    var m = all[i], kn = m.knock;
+    if (!kn) { continue; }
+    if (m.state !== 'racing') { m.knock = null; continue; } // congelou/respawnou no meio: para
+    var k = clampNum((G.totalTime - kn.t0) / kn.dur, 0, 1);
+    var s = kn.total * (1 - Math.pow(1 - k, 3)); // ease-out cubico: arranca rapido e desacelera
+    var a = knockPointAt(kn, kn.applied), b = knockPointAt(kn, s);
+    var res = moveWithCollision(m.position.x, m.position.z, b.x - a.x, b.z - a.z);
+    m.position.x = res.x; m.position.z = res.z;
+    if (m.group) { m.group.position.x = res.x; m.group.position.z = res.z; }
+    kn.applied = s;
+    if (G.totalTime >= kn.trailAt && k < 0.85) {
+      kn.trailAt = G.totalTime + 0.045;
+      spawnKnockTrail(res.x, res.z, kn.dirX, kn.dirZ);
+    }
+    if (k >= 1) { m.knock = null; }
+  }
+}
+// Lobos empurrados (Empurrar): mesma ideia, deslizando em (u,v) da trilha ate o destino ja calculado.
+function startWolfKnock(cent, newU, newV, dur) {
+  flushWolfKnock(cent);
+  cent.knock = { dU: newU - cent.u, dV: newV - cent.v, t0: G.totalTime, dur: dur, applied: 0 };
+}
+function flushWolfKnock(cent) {
+  var kn = cent.knock;
+  if (!kn) { return; }
+  cent.knock = null;
+  cent.u += kn.dU * (1 - kn.applied);
+  cent.v += kn.dV * (1 - kn.applied);
+}
+function stepWolfKnock(cent) {
+  var kn = cent.knock;
+  var k = clampNum((G.totalTime - kn.t0) / kn.dur, 0, 1), e = 1 - Math.pow(1 - k, 3);
+  cent.u += kn.dU * (e - kn.applied);
+  cent.v += kn.dV * (e - kn.applied);
+  kn.applied = e;
+  if (k >= 1) { cent.knock = null; }
 }
 // Slot H por classe: Planta = Invulneravel em AREA (protege aliados num
 // circulo de 19.5), Besta = Pisao (area de 19.5), Aquatica = Cuspe de agua
@@ -6273,6 +6391,9 @@ function updateBotSlip(bot, delta) {
 var DASH_CONTACT_RADIUS = PLAYER_RADIUS * 2 + 1;
 var DASH_PLANT_SLOW_FACTOR = 0.55;
 var DASH_PLANT_SLOW_DURATION = 2.5;
+// BESTA: Dash atordoa Axies rivais que encontra no caminho (pedido do usuario) - so PLAYERS, NUNCA mobs
+// (lobos/estalagmites nao sao afetados pelo Dash da Besta, so pelo da Planta, ver abaixo).
+var BEAST_DASH_STUN_DURATION = 1.5;
 // m = quem esta no Dash (jogador ou bot), (x0,z0)->(x1,z1) = trecho percorrido
 // neste frame. Varre o TRECHO (nao so o ponto final): em DASH_SPEED um frame
 // anda bastante e passaria "por cima" de alguem sem encostar de fato.
@@ -6286,6 +6407,21 @@ function applyDashContacts(m, x0, z0, x1, z1) {
     if (pointToSegmentDistance(mate.position.x, mate.position.z, x0, z0, x1, z1) < DASH_CONTACT_RADIUS + SAVE_TOUCH_EXTRA) {
       saveFrozenMember(mate);
     }
+  }
+  if (m.cls === 'beast') {
+    // BESTA: nao mexe em mobs, so atordoa PLAYERS rivais (nunca mata/congela).
+    var beastFoes = getTeamMembers(otherTeam(m.team));
+    for (i = 0; i < beastFoes.length; i++) {
+      var bf = beastFoes[i];
+      if (bf.state !== 'racing') { continue; }
+      if (pointToSegmentDistance(bf.position.x, bf.position.z, x0, z0, x1, z1) < DASH_CONTACT_RADIUS) {
+        var stunEnd = G.totalTime + BEAST_DASH_STUN_DURATION;
+        if (bf === G.player) { bf.rootUntil = Math.max(bf.rootUntil, stunEnd); }
+        else { bf.rootUntil = Math.max(bf.rootUntil, stunEnd); bf.stunnedUntil = Math.max(bf.stunnedUntil, stunEnd); }
+        if (!bf.dashHitAt || G.totalTime - bf.dashHitAt > 1) { bf.dashHitAt = G.totalTime; feedbackHit(bf, 'stun'); }
+      }
+    }
+    return;
   }
   if (m.cls !== 'plant') { return; }
   // PLANTA: destroi estalagmites e lobos no caminho do Dash...
@@ -8218,6 +8354,7 @@ function animate() {
     updateAimHud();
     updateCentipedes(delta);
     updateTeamBots(delta);
+    updateKnockbacks();
     updateProjectiles(delta);
     updateLives(delta);
     updateRescues();
@@ -9299,6 +9436,12 @@ function showVictoryScreen(team) {
 // tela de senha visivel (ver #password-gate em index.html/style.css), o
 // canvas do Three.js nem chega a ser inicializado.
 var GAME_PASSWORD = '20221';
+// Build publica (GitHub Pages): a senha continua LIGADA por padrao. Duas formas faceis de liberar o jogo:
+//  1) PASSWORD_ENABLED = false  -> ninguem precisa de senha (site aberto);
+//  2) abrir o link com "?judge" (ex.: https://USER.github.io/REPO/?judge) -> pula a senha so nesse acesso
+//     (JUDGE_LINK = false desliga esse atalho).
+var PASSWORD_ENABLED = true;
+var JUDGE_LINK = true;
 
 function setupPasswordGate() {
   var gate = document.getElementById('password-gate');
@@ -9334,8 +9477,8 @@ function setupPasswordGate() {
   });
   // Voltando ao menu depois de uma partida (recarrega a pagina, ver
   // showVictoryScreen) a senha ja digitada nesta sessao nao e pedida de novo.
-  var alreadyUnlocked = false;
-  try { alreadyUnlocked = window.sessionStorage.getItem('axie_pw_ok') === '1'; } catch (e) {}
+  var alreadyUnlocked = !PASSWORD_ENABLED || (JUDGE_LINK && /[?&]judge(=|&|$)/.test(window.location.search));
+  try { if (window.sessionStorage.getItem('axie_pw_ok') === '1') { alreadyUnlocked = true; } } catch (e) {}
   if (alreadyUnlocked) {
     started = true;
     gate.style.display = 'none';
