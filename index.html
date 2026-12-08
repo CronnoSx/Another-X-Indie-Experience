@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Axie Desert Rush</title>
+  <title>Pipoca Party</title>
   <style>
 /* ===================== RESET BASICO ===================== */
 @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Titan+One&display=swap');
@@ -1215,7 +1215,7 @@ html, body {
   <!-- Tela de senha (bloqueia o jogo ate a senha correta ser digitada) -->
   <div id="password-gate">
     <div id="password-box">
-      <div id="password-title">Axie Desert Rush</div>
+      <div id="password-title">Pipoca Party</div>
       <div id="password-subtitle" data-i18n="pw.sub">Enter the password to play</div>
       <input type="password" id="password-input" placeholder="Password" data-i18n-ph="pw.ph" autocomplete="off">
       <button id="password-submit" data-i18n="pw.btn">Enter</button>
@@ -1226,17 +1226,12 @@ html, body {
   <!-- Tela titulo (depois da senha) - Enter/qualquer tecla/toque confirma "Jogar" -->
   <div id="title-screen" class="menu-screen" hidden>
     <div class="title-wrap">
-      <h1 class="game-title" aria-label="Another X Indie Experience">
-        <span class="gt-word" aria-hidden="true"><span class="l gt-cap">A</span><span class="l">n</span><span class="l">o</span><span class="l">t</span><span class="l">h</span><span class="l">e</span><span class="l">r</span></span>
-        <span class="gt-word" aria-hidden="true"><span class="l gt-cap">X</span></span>
-        <span class="gt-word" aria-hidden="true"><span class="l gt-cap">I</span><span class="l">n</span><span class="l">d</span><span class="l">i</span><span class="l">e</span></span>
-        <span class="gt-word" aria-hidden="true"><span class="l gt-cap">E</span><span class="l">x</span><span class="l">p</span><span class="l">e</span><span class="l">r</span><span class="l">i</span><span class="l">e</span><span class="l">n</span><span class="l">c</span><span class="l">e</span></span>
-      </h1>
+      <h1 class="game-title" aria-label="Pipoca Party"></h1><!-- letras montadas por applyGameTitle (script.js) a partir de GAME_TITLE -->
       <button id="title-play" class="title-play" type="button" data-i18n-html="title.play">Play <span class="arrow">&rarr;</span></button>
       <div class="press-enter">Press Enter</div>
       <!-- Axie VERDE (Planta) quicando na faixa de grama -->
       <div class="title-deco" aria-hidden="true">
-        <div class="title-blob"><img src="axie_plant_cut.png" alt="Plant Axie" data-i18n-alt="title.alt" draggable="false"></div>
+        <div class="title-blob"><img src="pipo_broto_cut.png" alt="Broto" data-i18n-alt="title.alt" draggable="false"></div>
         <div class="title-ground"></div>
       </div>
     </div>
@@ -1362,7 +1357,7 @@ html, body {
       <div class="opt-section">
         <div class="opt-head"><span data-i18n="opt.sfx">Game sounds</span><span id="opt-sfx-value">80%</span></div>
         <input id="opt-sfx" class="opt-slider" type="range" min="0" max="100" step="1" value="80">
-        <div class="opt-note" data-i18n="opt.sfx.note">Skills, chatter, noises, ambience and Axie voices.</div>
+        <div class="opt-note" data-i18n="opt.sfx.note">Skills, chatter, noises, ambience and Pipo voices.</div>
       </div>
 
       <div class="opt-section opt-keys">
@@ -1526,12 +1521,10 @@ html, body {
   <button id="mobile-t" hidden data-i18n="mobile.help">T - Call for help</button>
 
   <!-- Biblioteca Three.js via CDN (versao r128, API global THREE) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="vendor/three.min.js"></script>
 
   <!-- Codigo do jogo -->
   <script src="script.js"></script>
-  <!-- Trilha embutida (base64) - carrega em segundo plano; ver startMusic -->
-  <script src="music_data.js?v=1" defer></script>
 
 </body>
 </html>
